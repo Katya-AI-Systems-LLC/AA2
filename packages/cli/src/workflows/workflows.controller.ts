@@ -62,6 +62,8 @@ import * as utils from '@/utils';
 import * as WorkflowHelpers from '@/workflow-helpers';
 import { userHasScopes } from '@/permissions.ee/check-access';
 
+import { toWorkflow } from './workflow.utils';
+
 @RestController('/workflows')
 export class WorkflowsController {
 	constructor(
@@ -188,7 +190,8 @@ export class WorkflowsController {
 				transactionManager,
 			);
 
-			if (workflow.active) {
+			const shouldActivate = req.body.active === true;
+			if (shouldActivate) {
 				workflow.activeVersionId = workflow.versionId;
 				await transactionManager.save(workflow);
 			}
@@ -236,7 +239,7 @@ export class WorkflowsController {
 
 		const scopes = await this.workflowService.getWorkflowScopes(req.user, savedWorkflow.id);
 
-		return { ...savedWorkflowWithMetaData, scopes };
+		return { ...toWorkflow(savedWorkflowWithMetaData), scopes };
 	}
 
 	@Get('/', { middlewares: listQueryMiddleware })
@@ -343,7 +346,7 @@ export class WorkflowsController {
 
 			const scopes = await this.workflowService.getWorkflowScopes(req.user, workflowId);
 
-			return { ...workflowWithMetaData, scopes };
+			return { ...toWorkflow(workflowWithMetaData), scopes };
 		}
 
 		// sharing disabled
@@ -367,7 +370,7 @@ export class WorkflowsController {
 
 		const scopes = await this.workflowService.getWorkflowScopes(req.user, workflowId);
 
-		return { ...workflow, scopes };
+		return { ...toWorkflow(workflow), scopes };
 	}
 
 	@Patch('/:workflowId')
@@ -400,7 +403,7 @@ export class WorkflowsController {
 
 		const scopes = await this.workflowService.getWorkflowScopes(req.user, workflowId);
 
-		return { ...updatedWorkflow, scopes };
+		return { ...toWorkflow(updatedWorkflow), scopes };
 	}
 
 	@Delete('/:workflowId')
@@ -438,7 +441,7 @@ export class WorkflowsController {
 			);
 		}
 
-		return workflow;
+		return toWorkflow(workflow);
 	}
 
 	@Post('/:workflowId/unarchive')
@@ -459,7 +462,7 @@ export class WorkflowsController {
 			);
 		}
 
-		return workflow;
+		return toWorkflow(workflow);
 	}
 
 	@Post('/:workflowId/run')
@@ -609,7 +612,7 @@ export class WorkflowsController {
 			);
 
 			res.json({
-				data: workflows,
+				data: workflows.map(toWorkflow),
 				count: workflows.length,
 			});
 		} catch (maybeError) {
